@@ -468,7 +468,8 @@ for f in html_files:
         theme_names.add(m.group(1))
     if not style_css:
         sm = re.search(r"<style[^>]*>(.*?)</style>", content, re.S)
-        if sm:
+        # 样本页必须有完整主题 CSS（错误页 404/50x 是精简页，不能当样本）
+        if sm and ":root" in sm.group(1):
             style_css = sm.group(1)
 
 if not style_css:

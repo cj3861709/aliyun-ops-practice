@@ -3269,6 +3269,63 @@ python3 lib/daily-check.py --verbose  # 显示 OK 项的完整巡检
                 description="运维体系设计：部署架构、发布流程、限流、监控告警与技术选型", rel_root="../")
 
 
+LEAN_CSS = """
+*{box-sizing:border-box}
+body{margin:0;background:#fafaf5;color:#1a1a2e;
+ font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:0 24px}
+header.site{border-bottom:3px solid #1a1a2e}
+header.site .wrap{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:14px 24px}
+header.site .brand{font-weight:800;color:#1a1a2e;text-decoration:none}
+header.site .sub{color:rgba(26,26,46,.55);font-size:.8rem}
+nav.site{margin-left:auto;display:flex;gap:14px;flex-wrap:wrap}
+nav.site a{color:rgba(26,26,46,.7);text-decoration:none;font-size:.85rem}
+nav.site a.on{color:#1a1a2e;font-weight:700}
+main{padding:56px 0}
+.hero-label{display:inline-block;background:#f1c40f;color:#1a1a2e;border:2px solid #1a1a2e;
+ padding:3px 10px;font-weight:800;font-size:.75rem;letter-spacing:.06em;box-shadow:3px 3px 0 #1a1a2e}
+.hero-title{font-size:2rem;margin:18px 0 8px;line-height:1.25}
+.hero-desc{color:rgba(26,26,46,.7);margin:0}
+.colophon{margin-top:44px;border-top:2px solid #1a1a2e;padding-top:18px}
+.colophon h2{font-size:1rem;margin:0 0 8px}
+.colophon p{margin:8px 0}
+.colophon a{color:#1a1a2e}
+.colophon-note{color:rgba(26,26,46,.55);font-size:.85rem}
+footer.site{margin-top:64px;border-top:2px solid #1a1a2e;padding:18px 0;font-size:.78rem;color:rgba(26,26,46,.55)}
+.filing a{color:rgba(26,26,46,.62);text-decoration:none}
+"""
+
+
+def lean_page(title, body, description=""):
+    return """<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{desc}">
+<style>{css}</style>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="brand" href="{site}/index.html">项目工作台</a>
+<span class="sub">个人项目与实践记录</span>
+<nav class="site"><a href="{site}/ops/index.html">运维实践</a><a href="{site}/dm/index.html">数据挖掘</a><a href="{site}/cc/index.html">云计算</a><a href="{site}/bd/index.html">大数据平台实训</a></nav>
+</div></header>
+<main><div class="wrap">
+{body}
+</div></main>
+<footer class="site"><div class="wrap">
+项目工作台 · 部署于阿里云 ECS 2C2G（Alibaba Cloud Linux 3 + nginx + systemd）<br>
+本站由自研 Python 静态生成器构建，零第三方依赖。
+<div class="filing"><a href="{icp_url}">{icp}</a> · <a href="{mps_url}">{mps}</a></div>
+</div></footer>
+</body>
+</html>
+""".format(title=esc(title), desc=esc(description), css=LEAN_CSS, body=body,
+           site=SITE_URL, icp=ICP_NUMBER, icp_url=ICP_URL, mps=MPS_NUMBER, mps_url=MPS_URL)
+
+
 def build_404():
     """404 页。nginx 的 error_page 指向它，所以它必须能独立成页：
     浏览器地址栏里仍是那个不存在的 URL，因此站内链接一律用绝对地址，
@@ -3286,9 +3343,8 @@ def build_404():
 <p><a href="%(site)s/">工作台（首页）</a> · <a href="%(site)s/ops/index.html">运维实践</a> · <a href="%(site)s/dm/index.html">数据挖掘</a> · <a href="%(site)s/cc/index.html">云计算</a> · <a href="%(site)s/bd/index.html">大数据平台实训</a></p>
 <p class="colophon-note">如果这个地址是你刚刚点进来的，问题在链接本身，不在服务器。</p>
 </section>""" % {"site": SITE_URL}
-    return page("页面不存在 · 项目工作台", body, active="home", style="anime",
-                nav_mode="project",
-                description="页面不存在 —— 该地址没有对应内容")
+    return lean_page("页面不存在 · 项目工作台", body,
+                     description="页面不存在 —— 该地址没有对应内容")
 
 
 def build_50x():
@@ -3306,9 +3362,8 @@ def build_50x():
 <p><a href="%(site)s/">回工作台</a> · <a href="%(site)s/ops/index.html">运维实践</a></p>
 <p class="colophon-note">nginx 的 500 / 502 / 503 / 504 都会落到这一页。</p>
 </section>""" % {"site": SITE_URL}
-    return page("服务暂时不可用 · 项目工作台", body, active="home", style="anime",
-                nav_mode="project",
-                description="服务暂时不可用 —— 服务器端问题，稍后重试")
+    return lean_page("服务暂时不可用 · 项目工作台", body,
+                     description="服务暂时不可用 —— 服务器端问题，稍后重试")
 
 
 def build_favicon_svg():
