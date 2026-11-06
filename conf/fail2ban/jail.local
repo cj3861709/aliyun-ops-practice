@@ -1,0 +1,39 @@
+# fail2ban 配置 —— 由 ops-lab 生成
+#
+# ═══ 设计原则 ═══
+#   1. 白名单优先：ignoreip 必须包含本机与所有管理来源，防止自锁
+#   2. 只做 IP 级封禁：使用 iptables 对特定 IP 加 DROP，
+#      不修改 INPUT 策略，不 flush 任何链
+#   3. 保守阈值：宁可放过，不可误封（练习机没有高攻击压力）
+#
+# ═══ 为什么用 %(config)s 之外单独写 jail.local ═══
+#   /etc/fail2ban/jail.conf 是包自带的，升级会被覆盖。
+#   jail.local 用于本地覆盖，是官方推荐做法。
+
+[DEFAULT]
+# ─── 白名单：这些地址永远不会被封 ───
+# 这是最关键的一项安全检查。
+# 包含：本机回环、当前管理连接的来源 IP、阿里云内网段
+ignoreip = 127.0.0.1/8 ::1 <ADMIN_IP> 100.64.0.0/10 172.16.0.0/12
+
+# ─── 封禁策略 ───
+# banaction: 用 iptables-multiport（系统已有 iptables，无需额外依赖）
+banaction = firewallcmd-rich-rules
+banaction_allports = firewallcmd-rich-rules
+
+# 封禁时长：1 小时（练习机不需要永久封禁，避免误封长期生效）
+bantime = 1h
+# 查找窗口：10 分钟
+findtime = 10m
+# 触发阈值：10 分钟内失败 10 次
+maxretry = 10
+
+# ─── 观察窗口与重试 ───
+# fail2ban 每次扫描日志的间隔
+# 日志后端：systemd 让 fail2ban 能读 journal（否则只能读文件）
+backend = systemd
+
+# ─── 邮件通知：关闭（本机没配 MTA，开了会报错）───
+mta = none
+destemail = root@localhost
+action = %(banaction)s[name=%(__name__)s, port="%(port)s", protocol="%(protocol)s"]

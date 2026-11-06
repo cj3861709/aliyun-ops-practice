@@ -1,0 +1,64 @@
+# ═══ 关于 ignoreip 的重要说明（踩坑记录）═══
+#
+# 本文件的 jail 【故意不设置 ignoreip】，目的是继承 jail.local 的
+# [DEFAULT] 段中的完整白名单。
+#
+# 为什么：在 fail2ban 中，jail 级别的 ignoreip 是【覆盖】而不是追加。
+#   最初这里写了 ignoreip = 127.0.0.1/8 ::1，结果导致：
+#     - 丢失了 DEFAULT 中的管理 IP（<ADMIN_IP>）
+#     - 丢失了阿里云内网段（100.64.0.0/10 等）
+#   后果：网站开放后，管理员自己浏览站点若触发限流，
+#         会被自己的 fail2ban 封禁（只封 80/443，不影响 SSH，
+#         但自己看不了自己的站）。
+#
+# 结论：除非有特殊理由，jail 里不要写 ignoreip，让它继承 DEFAULT。
+# ═══ 关于 ignoreip 的重要说明（踩坑记录）═══
+#
+# 本文件的 jail 【故意不设置 ignoreip】，目的是继承 jail.local 的
+# [DEFAULT] 段中的完整白名单。
+#
+# 为什么：在 fail2ban 中，jail 级别的 ignoreip 是【覆盖】而不是追加。
+#   最初这里写了 ignoreip = 127.0.0.1/8 ::1，结果导致：
+#     - 丢失了 DEFAULT 中的管理 IP（<ADMIN_IP>）
+#     - 丢失了阿里云内网段（100.64.0.0/10 等）
+#   后果：网站开放后，管理员自己浏览站点若触发限流，
+#         会被自己的 fail2ban 封禁（只封 80/443，不影响 SSH，
+#         但自己看不了自己的站）。
+#
+# 结论：除非有特殊理由，jail 里不要写 ignoreip，让它继承 DEFAULT。
+# nginx 扫描/刷流量防护
+#
+# 背景与目标：
+#   本机有 20GB/月 的公网流量免费额度（中国内地地域）。
+#   真正的流量风险不是正常访客，而是自动化扫描器反复请求。
+#
+#   nginx 层已有 limit_req（10r/s + burst=20）会返回 429。
+#   429 本身响应体很小，但扫描器会持续重试，累积起来仍消耗流量与 CPU。
+#   本 jail 在"触发大量 429"时直接封禁来源 IP，从网络层切断。
+#
+# ═══ 关键：必须排除本机 ═══
+#   部署脚本、健康检查、站点验证都从 127.0.0.1 发起。
+#   若不排除，它们会被自己的限流触发 429，进而被 fail2ban 封禁 ——
+#   那会导致 deploy.sh 的健康检查失败并触发错误的自动回滚。
+#   （这个"防御措施伤到自己人"的问题在复盘 #004 中已记录过。）
+
+[nginx-limit-req]
+enabled  = true
+port     = http,https
+filter   = nginx-limit-req
+backend = polling
+logpath  = /var/log/nginx/*error.log
+# 5 分钟内触发 20 次限流即封禁
+maxretry = 20
+findtime = 5m
+bantime  = 1h
+
+[ops-lab-nginx-404]
+enabled  = true
+port     = http,https
+filter   = ops-lab-nginx-404
+backend = polling
+logpath  = /var/log/nginx/*access.log
+maxretry = 10
+findtime = 10m
+bantime  = 1h

@@ -1,0 +1,20 @@
+# SSH 登录防护
+#
+# 背景：本机密码认证已关闭，只允许密钥登录。
+#       因此扫描器无法产生 "Failed password"（因为压根没有密码尝试入口）。
+#       它们通常表现为 "Invalid user" 或认证阶段断开。
+#
+# 因此本 jail 同时匹配多种模式，覆盖扫描器的实际行为。
+#
+# 注意：因为我们自己用密钥登录，正常操作永远不会触发此 jail。
+#       如果你被误封，说明密钥认证也在失败 —— 那才是真问题。
+
+[sshd]
+enabled  = true
+port     = 22
+# 使用 aggressive 模式：包含 Invalid user、preauth 断开等模式
+# 默认模式只匹配 Failed password，而我们的场景下扫描器不产生这种记录
+mode     = aggressive
+maxretry = 6
+findtime = 10m
+bantime  = 2h
