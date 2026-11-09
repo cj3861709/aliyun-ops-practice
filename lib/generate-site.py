@@ -754,6 +754,7 @@ body.ops-dark footer.site{
 body.ops-dark .filing{margin-top:8px;font-size:.76rem}
 body.ops-dark .filing a{color:var(--dark-fg-40);border-bottom:none}
 body.ops-dark .filing a:hover{color:var(--dark-cyan)}
+body.ops-dark .journal-note{margin-top:28px;padding-top:14px;border-top:1px solid var(--dark-line);font-size:.78rem;color:var(--dark-fg-40)}
 
 @media(max-width:600px){
   body.ops-dark main{padding:38px 0 58px}
@@ -2998,7 +2999,8 @@ def build_journal_index(items, rel_root="../", link_prefix="journal/"):
 
     body = """<h1>我的手记</h1>
 <p class="lede">我做过的运维操作记录，每篇包含问题的现象、排查过程与解决办法。</p>
-{cards}""".format(cards="".join(cards))
+{cards}
+<p class="journal-note">手记中的命令与终端输出由本人执行，文字由 AI 根据输出整理，本人核对后发布。</p>""".format(cards="".join(cards))
     return page("我的手记 · " + SITE_TITLE, body, active="journal",
                 description="我自己的运维实操记录与排障手记", rel_root=rel_root)
 
