@@ -1,4 +1,5 @@
 #!/bin/bash
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
 # 备份关键配置。用法: backup-config.sh [标签]
 # 备份产物: /root/ops-lab/backups/<时间戳>-<标签>.tar.gz
 #

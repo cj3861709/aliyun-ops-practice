@@ -1,4 +1,5 @@
 #!/bin/bash
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
 # 一键巡检。快照存到 /root/ops-lab/logs/
 #
 # 重要：/proc/net/dev 的计数【包含内网流量】，不等于计费的公网流量。

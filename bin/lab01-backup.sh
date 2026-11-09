@@ -1,4 +1,5 @@
 #!/bin/bash
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
 # 备份 nginx 配置到 ops-lab/backups
 #
 # ═══ 本项目 Shell 脚本规范（详见 docs/SHELL-CONVENTIONS.md）═══

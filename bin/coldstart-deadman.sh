@@ -1,4 +1,5 @@
 #!/bin/bash
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
 # 冷启动测试的死人开关：若服务未能恢复，强制拉起
 LOG=/root/ops-lab/logs/coldstart-deadman.log
 mkdir -p /root/ops-lab/logs

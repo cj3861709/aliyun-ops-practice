@@ -1,4 +1,5 @@
 #!/bin/bash
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
 #
 # ═══ 本项目 Shell 脚本规范（详见 docs/SHELL-CONVENTIONS.md）═══
 #   1. 默认用 `set -uo pipefail`，谨慎使用 `-e`

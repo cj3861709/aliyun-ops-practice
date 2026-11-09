@@ -1,4 +1,5 @@
 #!/bin/bash
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
 # 检查已知偏差是否仍符合登记。
 #
 # 设计要点（吸取上一版的教训）：

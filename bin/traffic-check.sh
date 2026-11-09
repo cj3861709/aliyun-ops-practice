@@ -1,4 +1,5 @@
 #!/bin/bash
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH:-}"
 # 流量巡检 + 阈值告警。由 cron 每小时调用。
 # 退出码: 0=正常  1=警告  2=严重
 #
