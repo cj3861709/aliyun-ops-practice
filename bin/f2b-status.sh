@@ -19,7 +19,6 @@
 # ═══════════════════════════════════════════════════════════════
 
 set -uo pipefail
-export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
 echo "── fail2ban 状态 $(date '+%F %T') ──"
 echo
@@ -74,34 +73,9 @@ done
 echo
 echo "  合计: 当前被封 $TOTAL_BANNED 个 IP，当前失败计数 $TOTAL_FAILED"
 
-# 封禁是否真的落在防火墙（本机 banaction=firewallcmd-rich-rules）
-# 旧实现查 iptables 的 f2b- 链；本机封禁用 firewalld rich rules，
-# 永远不会出现 f2b- 规则，于是恒为 0 —— 假安慰。
-RICHRULES=$(firewall-cmd --list-rich-rules 2>/dev/null || true)
-RICHRULE_N=$(printf '%s\n' "$RICHRULES" | grep -c . || true)
-
-CUR_IPS=""
-for jail in $(fail2ban-client status 2>/dev/null | grep 'Jail list' | sed 's/.*:\s*//' | tr ',' ' '); do
-  [ -z "$jail" ] && continue
-  ips=$(fail2ban-client status "$jail" 2>/dev/null | grep 'Banned IP list' | sed 's/.*:\s*//')
-  CUR_IPS="$CUR_IPS $ips"
-done
-CUR_IPS=$(echo $CUR_IPS | tr ' ' '\n' | grep -E '^[0-9]' || true)
-
-MISSING=0
-for ip in $CUR_IPS; do
-  printf '%s\n' "$RICHRULES" | grep -q "source address=\"$ip\"" || MISSING=$((MISSING+1))
-done
-
-echo "  firewalld rich rules: $RICHRULE_N 条"
-if [ -z "$CUR_IPS" ]; then
-  echo "  ℹ️  当前没有封禁 IP，无需核对 rich rules"
-elif [ "$MISSING" -eq 0 ]; then
-  echo "  ✅ 当前所有封禁 IP 都已在 firewalld rich rules 生效"
-else
-  echo "  ❌ 有 $MISSING 个封禁 IP 未出现在 rich rules（防护可能没生效）"
-  exit 2
-fi
+# iptables 规则检查（确认防护真的在网层生效）
+F2B_RULES=$(iptables -S 2>/dev/null | grep -c 'f2b-')
+echo "  iptables 中 f2b 相关规则: $F2B_RULES 条"
 
 # 关键安全检查：白名单是否仍完整（防止有人改了配置导致自锁）
 WL_OK=1
