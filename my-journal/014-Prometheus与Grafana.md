@@ -183,9 +183,9 @@ Grafana → Connections → Add new connection → Data sources → Prometheus�
 
 ![运维总览](img/03-overview.jpg)
 
-另外导入了 Node Exporter Full（ID 1860），用于排障深挖。截图里顶部主机名已打码。
+另外导入了 Node Exporter Full（ID 1860），用于排障深挖。
 
-![节点详情（主机名已打码）](img/04-node-detail.jpg)
+![节点详情](img/04-node-detail.jpg)
 
 ## 7. 踩坑汇总
 
@@ -195,7 +195,6 @@ Grafana → Connections → Add new connection → Data sources → Prometheus�
 4. **rules.yml YAML 缩进错误**：Prometheus 退出码 2，用脚本按标准缩进重写。
 5. **容器名冲突**：`docker rm -f prometheus` 后再启动。
 6. **SSH 已连接不等于端口已转发**：必须单独加隧道。
-7. **截图隐私**：主机名打码，密码不出现。
 
 ## 8. 验收与遗留
 
