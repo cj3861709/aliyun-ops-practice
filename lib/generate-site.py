@@ -618,6 +618,10 @@ body.ops-dark figure img{
   background:#fff;border:1px solid rgba(255,255,255,.13);
   border-radius:3px;
 }
+body.ops-dark img{
+  max-width:100%;height:auto;display:block;margin:14px 0;
+  border:1px solid rgba(255,255,255,.13);border-radius:3px;
+}
 body.ops-dark figcaption{
   margin-top:8px;font-size:.78rem;letter-spacing:.04em;
   color:var(--dark-fg-40);text-align:center;
@@ -3452,7 +3456,7 @@ def main():
     D = DM_SUBDIR
     C = CC_SUBDIR
     B = BD_SUBDIR
-    for d in ["", O, "%s/journal" % O, "%s/postmortem" % O,
+    for d in ["", O, "%s/journal" % O, "%s/journal/img" % O, "%s/postmortem" % O,
               D, "%s/img" % D, C, "%s/img" % C, B, "%s/img" % B]:
         os.makedirs(os.path.join(BUILD_DIR, d), exist_ok=True)
     print("\n输出目录: %s" % BUILD_DIR)
@@ -3483,6 +3487,19 @@ def main():
         next_it = journals[k + 1] if k < len(journals) - 1 else None
         emit("%s/journal/%s-%s.html" % (O, it["num"], it["slug"]),
              build_journal_page(it, prev_it, next_it, k + 1, len(journals)))
+
+    # 手记图片：my-journal/img/* -> <build>/ops/journal/img/*
+    src_img = os.path.join(JOURNAL_DIR, "img")
+    n_jimg = 0
+    if os.path.isdir(src_img):
+        dst_img = os.path.join(BUILD_DIR, O, "journal", "img")
+        os.makedirs(dst_img, exist_ok=True)
+        for fn in sorted(os.listdir(src_img)):
+            p = os.path.join(src_img, fn)
+            if os.path.isfile(p):
+                shutil.copy(p, os.path.join(dst_img, fn))
+                n_jimg += 1
+    print("\n手记图片: %d 张" % n_jimg)
 
     # 参考复盘（列表 + 内页）
     emit("%s/postmortem.html" % O, build_postmortem_index(pms))
