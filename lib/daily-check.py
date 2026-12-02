@@ -24,6 +24,7 @@ daily-check.py —— 系统日常巡检
     · 负载 4.0      本机 2 核，负载 > 核心数×2 时明显卡顿
     · 日志 180 秒   quest02 每 60 秒写一次，留 3 倍余量避免误报
     · 流量 50%/80%  基于 20GB/月免费额度折算日均
+    · 脚本自洽      cron 调用的 .sh 必须自己声明 PATH（复盘 009）
 
 运行环境：Python 3.6+
 """
@@ -357,6 +358,7 @@ def check_mariadb(rep):
         if memory:
             detail.append(memory)
         rep.add('OK', '数据库', '运行正常' + ('（%s）' % '，'.join(detail) if detail else ''))
+
     elif rc == 1:
         rep.add('WARN', '数据库', '有警告项，详见 %s' % DB_CHECK_SCRIPT)
     else:
@@ -429,6 +431,114 @@ def check_tomcat_proxy(rep):
     else:
         rep.add('CRIT', 'Tomcat代理', '代理返回 %s（直连正常）' % pcode)
         print("     → 检查: nginx -t ; tail /var/log/nginx/error.log")
+
+
+# ==============================================================================
+# 脚本自检（静态）
+# ==============================================================================
+
+BIN_DIR = "/root/ops-lab/bin"
+PATH_DECL_RE = re.compile(r"^\s*export\s+PATH=", re.M)
+
+
+def _rel_path(p):
+    """只显示相对仓库根的部分：日志里短一点，也不把绝对路径当信息满天飞。"""
+    prefix = "/root/ops-lab/"
+    return p[len(prefix):] if p.startswith(prefix) else p
+
+
+def _cron_sh_scripts():
+    """
+    从 crontab 里挑出 /root/ops-lab 下的 .sh 脚本
+
+    为什么从这里挑：cron 的 PATH 由 crontab 顶上那行决定。
+    脚本在交互 shell 里手跑一切正常、一进 cron 就找不到命令，
+    这就是复盘 009 的起因。所以「cron 直接调用的 .sh」是最该表态的一批。
+    返回 None 表示 crontab 读不到——此时不猜，交给调用方降级。
+    """
+    rc, out, err = run_cmd(["crontab", "-l"])
+    if rc != 0:
+        return None
+    found = []
+    for line in out.splitlines():
+        s = line.strip()
+        if not s or s.startswith("#") or re.match(r"^[A-Z_]+=", s):
+            continue
+        for tok in re.split(r"[;&|<>()\s]+", s):
+            if tok.endswith(".sh") and "/ops-lab/" in tok and tok not in found:
+                found.append(tok)
+    return found
+
+
+def _sh_lacks_path(path):
+    """脚本里没有 export PATH= 就返回 True；文件读不到返回 None（区别于 False）。"""
+    try:
+        with open(path, "r") as f:
+            text = f.read()
+    except Exception:
+        return None
+    return PATH_DECL_RE.search(text) is None
+
+
+def check_scripts_selfcontained(rep):
+    """
+    静态检查：脚本有没有自己声明 PATH
+
+    为什么用静态检查而不是真跑一遍：
+      复盘 009 的判据是「源码里直接调了 cron PATH 里没有的命令」，
+      看有没有 export PATH 就够了，不需要把命令藏起来才能发现。
+      真要验证「脚本会不会因此停下」是 bin/test-narrow-path.sh 的事
+      （那是行为测试：用 mount namespace 把 /usr/sbin 藏起来跑一遍）。
+      一件看源码、一件看行为，互补，不重复。
+
+    分级：
+      · cron 会直接调用、又没声明 PATH 的 .sh  -> CRIT
+        （crontab 顶上那行 PATH 一改，这类脚本会静默失效）
+      · bin/ 底下其余没声明 PATH 的 .sh       -> WARN
+        （手工执行时有完整 PATH，问题潜伏到有人用绝对路径或 cron 调它）
+
+    故意不检查「命令绝对路径存在吗」：
+      那等于把 PATH 写死成配置，反而失去「补齐 PATH 一次解决一族问题」的效果。
+    """
+    cron_scripts = _cron_sh_scripts()
+    if cron_scripts is None:
+        rep.add("WARN", "脚本自洽", "读不到 crontab，无法判断 cron 会调用哪些脚本")
+        cron_scripts = []
+
+    crit_names = []
+    for s in cron_scripts:
+        if not os.path.isfile(s):
+            crit_names.append("%s（文件不存在）" % _rel_path(s))
+            continue
+        lacks = _sh_lacks_path(s)
+        if lacks is None:
+            crit_names.append("%s（读不到）" % _rel_path(s))
+        elif lacks:
+            crit_names.append(_rel_path(s))
+
+    warn_names = []
+    for d in (BIN_DIR, os.path.join(BIN_DIR, "db")):
+        try:
+            names = sorted(n for n in os.listdir(d) if n.endswith(".sh"))
+        except OSError:
+            continue
+        for n in names:
+            p = os.path.join(d, n)
+            if p in cron_scripts:
+                continue
+            if _sh_lacks_path(p):
+                warn_names.append(_rel_path(p))
+
+    if crit_names:
+        rep.add("CRIT", "脚本自洽",
+                "cron 直接调用但未声明 PATH: %s" % "、".join(crit_names[:6]))
+    if warn_names:
+        more = "" if len(warn_names) <= 6 else " 等 %d 个" % len(warn_names)
+        rep.add("WARN", "脚本自洽",
+                "bin/ 下未声明 PATH: %s%s" % ("、".join(warn_names[:6]), more))
+    if not crit_names and not warn_names:
+        rep.add("OK", "脚本自洽",
+                "%d 个 cron 脚本与 bin/ 其余 .sh 均已声明 PATH" % len(cron_scripts))
 
 
 # ==============================================================================
@@ -571,6 +681,7 @@ def main():
     check_mariadb(rep)
     check_tomcat_proxy(rep)
     check_disk_detail(rep)
+    check_scripts_selfcontained(rep)
 
     text = format_report(rep, verbose=verbose)
     print(text)
@@ -628,3 +739,4 @@ def main():
 
 if __name__ == '__main__':
     sys.exit(main())
+
