@@ -3050,7 +3050,7 @@ def build_journal_page(it, prev_it=None, next_it=None, idx=0, total=0):
                 active="journal", description=it["title"])
 
 
-def build_postmortem_index(pms):
+def build_postmortem_index(pms, rel_root="../", link_prefix="postmortem/", journal_href="journal.html"):
     cards = []
     for p in pms:
         meta = p["meta"]
@@ -3059,11 +3059,12 @@ def build_postmortem_index(pms):
             if k in meta:
                 rows += "<tr><th>%s</th><td>%s</td></tr>" % (esc(k), esc(meta[k]))
         cards.append("""<div class="card">
-<a class="title" href="postmortem/{num}-{slug}.html">{title}</a>
+<a class="title" href="{link_prefix}{num}-{slug}.html">{title}</a>
 <div class="meta">{tag}</div>
 <table style="ops-dark">{rows}</table>
 </div>""".format(num=p["num"], slug=esc(p["slug"]),
-                 title=esc(p["title"]), tag=severity_tag(meta), rows=rows))
+                 title=esc(p["title"]), tag=severity_tag(meta), rows=rows,
+                 link_prefix=link_prefix))
 
     body = """<h1>参考复盘</h1>
 <p class="lede">这 {n} 篇是在搭建本项目的过程中产生的技术记录，涵盖 nginx 配置、
@@ -3073,7 +3074,7 @@ systemd 服务管理、cron 陷阱、安全加固等主题，每篇包含现象�
 <strong>关于这部分的定位</strong>
 <p>这些复盘记录的是<strong>环境搭建与调试过程中出现的技术问题</strong>，
 作为复盘写作的参考样例保留在这里。</p>
-<p>个人实操记录在 <a href="journal.html">我的手记</a> 中——
+<p>个人实操记录在 <a href="{journal_href}">我的手记</a> 中——
 那里记录的是个人的部署、排障与脚本开发过程。</p>
 </div>
 
@@ -3086,9 +3087,9 @@ systemd 服务管理、cron 陷阱、安全加固等主题，每篇包含现象�
 <strong>排查过程中走弯路是常态</strong>。</p>
 </div>
 
-{cards}""".format(cards="".join(cards), n=len(cards))
+{cards}""".format(cards="".join(cards), n=len(cards), journal_href=journal_href)
     return page("参考复盘 · " + SITE_TITLE, body, active="pm",
-                description="运维技术记录：nginx 配置、systemd 管理、安全加固", rel_root="../")
+                description="运维技术记录：nginx 配置、systemd 管理、安全加固", rel_root=rel_root)
 
 
 def build_postmortem_page(p):
@@ -3503,6 +3504,9 @@ def main():
 
     # 参考复盘（列表 + 内页）
     emit("%s/postmortem.html" % O, build_postmortem_index(pms))
+    # 目录索引：让 /ops/postmortem/ 这个路径本身可访问（否则 nginx 报 403 directory index forbidden）
+    emit("%s/postmortem/index.html" % O,
+         build_postmortem_index(pms, rel_root="../../", link_prefix="", journal_href="../journal.html"))
     for p in pms:
         emit("%s/postmortem/%s-%s.html" % (O, p["num"], p["slug"]),
              build_postmortem_page(p))
