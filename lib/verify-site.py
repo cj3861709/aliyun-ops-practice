@@ -840,6 +840,25 @@ else:
     ok("命令块 %d 个 / 输出块 %d 个，DOM 上已可区分" % (_cmd_n, _out_n))
 if _out_n == 0:
     bad("构建产物里没有任何无标记 <pre> —— 输出块形态异常")
+print("\n── 13. 目录入口检查（尾斜杠不能 403）──")
+# nginx 对没有 index.html 的目录回 403（autoindex 默认关闭）。凡目录里直接放着
+# .html 页面，就必须同时有 index.html，否则把详情页 URL 截断到目录会撞 403。
+_dir_missing = []
+_n_dirs = 0
+for _root, _dirs, _files in os.walk(BUILD):
+    _htmls = [f for f in _files if f.endswith(".html")]
+    if not _htmls:
+        continue
+    _n_dirs += 1
+    if "index.html" not in _files:
+        _rel = os.path.relpath(_root, BUILD).replace(os.sep, "/")
+        _dir_missing.append((_rel, len(_htmls)))
+if _dir_missing:
+    for _rel, _n in _dir_missing:
+        bad("%s/ 有 %d 个页面却没有 index.html —— 访问该目录会 403" % (_rel, _n))
+else:
+    ok("含页面的 %d 个目录都有 index.html" % _n_dirs)
+
 print("\n── 9. 体积与流量评估 ──")
 total = sum(os.path.getsize(f) for f in html_files)
 index_size = os.path.getsize(os.path.join(BUILD, "index.html"))
