@@ -17,7 +17,7 @@ ERR=$(mktemp)
 mkdir -p "$BACKUP_DIR"
 
 log() { echo "[$(date '+%F %T')] $*" | tee -a "$LOG"; }
-cleanup() { docker rm -f "$CT" >/dev/null 2>&1 || true; rm -f "$ERR"; }
+cleanup() { docker rm -f -v "$CT" >/dev/null 2>&1 || true; rm -f "$ERR"; }
 trap cleanup EXIT                # 无论成功失败、Ctrl-C，都删临时容器
 
 # 失败统一从这儿出去：先报结论，再把「为什么」原样打出来
